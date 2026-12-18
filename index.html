@@ -503,9 +503,20 @@ async function start() {
     const k=Math.min(1,dist/R0)/Math.max(dist,1e-3);
     dx=clamp(ex*k*wgt*1.15);dy=clamp(ey*k*wgt);
   }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=true;manual=false;point(e)};
-  canvas.onpointermove=point;
-  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>{drag=false;dx=dy=0};
+  let dragX=0,dragY=0,dragMoved=false;
+  canvas.style.cursor='grab';
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=true;dragMoved=false;dragX=e.clientX;dragY=e.clientY;manual=false;point(e)};
+  canvas.onpointermove=e=>{
+    if(drag){
+      const mx=e.clientX-dragX,my=e.clientY-dragY;
+      if(dragMoved||Math.hypot(mx,my)>6){
+        dragMoved=true;canvas.style.cursor='grabbing';
+        view.px+=mx;view.py+=my;dragX=e.clientX;dragY=e.clientY;
+      }
+    }
+    point(e);
+  };
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>{drag=false;dragMoved=false;canvas.style.cursor='grab';dx=dy=0};
   canvas.onpointerleave=()=>{if(!drag)dx=dy=0};
   notice.textContent='';
   let prev=performance.now();
